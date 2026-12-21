@@ -138,36 +138,31 @@ const COUNTY_TOWN_APIS = {
 // Example: 'https://taiwan-weather-proxy.yourname.workers.dev'
 const CLOUDFLARE_PROXY_URL = 'https://wearther-proxy.simon6314.workers.dev';
 
-// --------------------------------------------------------------------------
-// 1.5 localStorage 滿了也不能讓天氣壞掉
-// simon6314.github.io 底下所有網頁（帳本、股市、美食地圖…）共用同一份 localStorage（約 5MB）。
-// 塞滿時 setItem 會丟錯，原本會讓「抓到的天氣資料」被當成失敗，顯示「無法取得即時資料」。
-// 這裡改成：寫不進去就先清掉天氣自己的舊快取再試一次，還是不行就只是不存快取，資料照常顯示。
-// --------------------------------------------------------------------------
+// ── localStorage 滿了的保護（simon6314.github.io 所有網頁共用約 5MB）──
+// 存不進去時，先清掉各網頁「可以重抓的快取」（天氣預報、帳本月份、股價、火車時刻…）再試一次；
+// 還是不行就跳過這筆，不讓整個網頁出錯。設定、密碼、自選清單這些不會被清。
 (function guardLocalStorage() {
   try {
+    if (Storage.prototype.__guarded) return;
     const origSet = Storage.prototype.setItem;
+    const CACHE = [/^cwa_(?!api_key$|added_regions$|last_location$|data_mode$)/, /^pl_m2:/, /^shareExpense\.month\.v1:/,
+      /^shareExpense\.annualCache\.v1$/, /^twse_day_/, /^div_cache_/, /^train_tt_/];
     Storage.prototype.setItem = function (key, value) {
-      try {
-        return origSet.call(this, key, value);
-      } catch (err) {
+      try { return origSet.call(this, key, value); } catch (err) {
         if (this !== window.localStorage) throw err;
-        // 清掉天氣的快取（不含設定：金鑰、自選地區、上次位置）
-        const keep = /^cwa_(api_key|added_regions|last_location|data_mode)$/;
         const victims = [];
         for (let i = 0; i < this.length; i++) {
           const k = this.key(i);
-          if (k && k !== key && k.startsWith('cwa_') && !keep.test(k)) victims.push(k);
+          if (k && k !== key && CACHE.some(re => re.test(k))) victims.push(k);
         }
         victims.forEach(k => this.removeItem(k));
-        try {
-          return origSet.call(this, key, value);
-        } catch (err2) {
-          console.warn('[localStorage] 空間不足，這筆快取先不存：', key, err2 && err2.name);
+        try { return origSet.call(this, key, value); } catch (err2) {
+          console.warn('[localStorage] 空間不足，這筆先不存：', key);
         }
       }
     };
-  } catch (e) { /* 舊瀏覽器沒有 Storage.prototype，就算了 */ }
+    Storage.prototype.__guarded = true;
+  } catch (e) { /* 沒有 Storage 就算了 */ }
 })();
 
 // --------------------------------------------------------------------------
