@@ -545,6 +545,33 @@ function validateAndCleanAllCaches() {
     const timeKey = key.replace('cwa_town_cache_v14_', 'cwa_town_cache_time_v14_');
     localStorage.removeItem(timeKey);
   });
+
+  // 3. 舊資料不留：天氣只需要「最新的一份」
+  //    - 超過 6 小時的快取直接刪（太舊也不該拿來顯示）
+  //    - 鄉鎮預報只留「自選地區」和「目前位置」所在縣市的，看過一次的其他縣市不再一直佔空間
+  pruneOldWeatherCaches();
+}
+
+function pruneOldWeatherCaches() {
+  try {
+    const MAX_AGE = 6 * 3600 * 1000, now = Date.now();
+    const keepCounties = new Set();
+    [...(AppState.addedRegions || []), localStorage.getItem('cwa_last_location'), AppState.currentLocationCounty]
+      .filter(Boolean).forEach(id => { try { keepCounties.add(parseIdentifier(id).county); } catch (e) { /* ignore */ } });
+    const drop = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('cwa_') || !k.includes('_cache_time_')) continue;
+      const dataKey = k.replace('_cache_time_', '_cache_');
+      const t = parseInt(localStorage.getItem(k), 10);
+      const tooOld = !Number.isFinite(t) || now - t > MAX_AGE;
+      const town = k.match(/^cwa_town_cache_time_v\d+_(.+)$/);
+      const notNeeded = town && keepCounties.size > 0 && !keepCounties.has(town[1]);
+      if (tooOld || notNeeded) drop.push(k, dataKey);
+    }
+    drop.forEach(k => localStorage.removeItem(k));
+    if (drop.length) console.log(`[快取清理] 刪掉 ${drop.length / 2} 份舊的天氣快取`);
+  } catch (e) { /* ignore */ }
 }
 
 function startupSequence() {
