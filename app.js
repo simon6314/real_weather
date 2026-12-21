@@ -139,6 +139,38 @@ const COUNTY_TOWN_APIS = {
 const CLOUDFLARE_PROXY_URL = 'https://wearther-proxy.simon6314.workers.dev';
 
 // --------------------------------------------------------------------------
+// 1.5 localStorage 滿了也不能讓天氣壞掉
+// simon6314.github.io 底下所有網頁（帳本、股市、美食地圖…）共用同一份 localStorage（約 5MB）。
+// 塞滿時 setItem 會丟錯，原本會讓「抓到的天氣資料」被當成失敗，顯示「無法取得即時資料」。
+// 這裡改成：寫不進去就先清掉天氣自己的舊快取再試一次，還是不行就只是不存快取，資料照常顯示。
+// --------------------------------------------------------------------------
+(function guardLocalStorage() {
+  try {
+    const origSet = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      try {
+        return origSet.call(this, key, value);
+      } catch (err) {
+        if (this !== window.localStorage) throw err;
+        // 清掉天氣的快取（不含設定：金鑰、自選地區、上次位置）
+        const keep = /^cwa_(api_key|added_regions|last_location|data_mode)$/;
+        const victims = [];
+        for (let i = 0; i < this.length; i++) {
+          const k = this.key(i);
+          if (k && k !== key && k.startsWith('cwa_') && !keep.test(k)) victims.push(k);
+        }
+        victims.forEach(k => this.removeItem(k));
+        try {
+          return origSet.call(this, key, value);
+        } catch (err2) {
+          console.warn('[localStorage] 空間不足，這筆快取先不存：', key, err2 && err2.name);
+        }
+      }
+    };
+  } catch (e) { /* 舊瀏覽器沒有 Storage.prototype，就算了 */ }
+})();
+
+// --------------------------------------------------------------------------
 // 2. Application State Management
 // --------------------------------------------------------------------------
 const AppState = {
