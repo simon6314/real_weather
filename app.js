@@ -777,6 +777,22 @@ function getSunriseSunset(latitude, longitude, date) {
 }
 
 // Get coordinates for any region identifier (county or township)
+function slimRainStation(s) {
+  if (!s || typeof s !== 'object') return s;
+  const g = s.GeoInfo || {}, rf = s.RainfallElement || {};
+  const coords = (g.Coordinates || []);
+  const wgs = coords.find(c => c.CoordinateName === 'WGS84') || coords[coords.length - 1];
+  const pick = k => (rf[k] ? { Precipitation: rf[k].Precipitation } : undefined);
+  return {
+    StationName: s.StationName, StationId: s.StationId,
+    GeoInfo: {
+      CountyName: g.CountyName, TownName: g.TownName,
+      Coordinates: wgs ? [{ CoordinateName: 'WGS84', StationLatitude: wgs.StationLatitude, StationLongitude: wgs.StationLongitude }] : []
+    },
+    RainfallElement: { Now: pick('Now'), Past10Min: pick('Past10Min'), Past1hr: pick('Past1hr'), Past24hr: pick('Past24hr'), Past24Hr: pick('Past24hr') }
+  };
+}
+
 function getCoordinates(identifier) {
   const parsed = parseIdentifier(identifier);
   const county = TAIWAN_COUNTIES.find(c => c.name === parsed.county);
@@ -1876,7 +1892,8 @@ async function fetchAllWeatherData() {
 
     // Process rainfall data
     if (rainData) {
-      const rainStations = rainData.records?.Station || rainData.records?.station || [];
+      // 只留網頁有用到的欄位（原始資料約 2MB，精簡後約五分之一），免得把大家共用的儲存空間塞滿
+      const rainStations = (rainData.records?.Station || rainData.records?.station || []).map(slimRainStation);
       if (rainStations.length > 0) {
         AppState.rainfallObservations = rainStations;
         localStorage.setItem('cwa_rainfall_cache_v2', JSON.stringify(rainStations));
