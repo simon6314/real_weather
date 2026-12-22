@@ -1442,13 +1442,15 @@ body {
 .radar-official-link {
   display: block;
   width: fit-content;
-  margin-top: 4px;
-  padding: 6px 0;
+  margin-top: 8px;
+  padding: 8px 14px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--color-accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  color: #FFF;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 12px;
+  text-decoration: none;
 }
 
 .radar-controls {
