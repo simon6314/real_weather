@@ -1439,6 +1439,18 @@ body {
   color: var(--text-secondary);
 }
 
+.radar-official-link {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .radar-controls {
   display: flex;
   align-items: center;
