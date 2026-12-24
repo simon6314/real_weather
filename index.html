@@ -927,5 +927,13 @@
 
   <!-- Application Main Logic JS -->
   <script src="app.js?v=20261221_prune"></script>
+  <script src="back.js?v=20261224a"></script>
+  <script>
+BackNav.init([
+    ['.tab-btn.active[data-tab]:not([data-tab="weather"])', '#btn-tab-weather'],
+    ['#details-drawer.active', '#btn-close-drawer'],
+    ['#settings-modal-overlay.active', '#settings-modal-overlay .close-modal-btn'],
+  ]);
+  </script>
 </body>
 </html>
