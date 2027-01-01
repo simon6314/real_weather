@@ -65,7 +65,8 @@ static const C cs[5]={
  {0xffd9bd,0x2e2b36,0x9fd2f3,0x47505f,0xffffff,0x3c4150,0xe0a83c,0x5f93c4,0x6cc3ee,0xffd36b,0xa9d8f5,1},
  {0xffdcc2,0xa35f35,0xb79be8,0x8f76c4,0x55c4da,0x5a4a72,0x8f6bb8,0x7d62b8,0xb692f0,0x6fd0d8,0xcdb6f5,0},
  {0xf9cfae,0x4a352c,0x3f8a6b,0x3d4a50,0xffc84a,0x3d3530,0x6f8f3f,0x39705a,0x58c08c,0xf2a93b,0xa6dcb9,0}};
-static int walk;static float hatY;
+static int walk,PF; // PF：6 度以下的長版羽絨衣
+static float hatY;
 static P*lock(float x0,float y0,float x1,float y1,float r0,float r1,float k){V R=v(.284f,.272f,.262f);float a=1-x0*x0/(R.x*R.x)-y0*y0/(R.y*R.y),b=1-x1*x1/(R.x*R.x)-y1*y1/(R.y*R.y);
  return cap(HF,v(x0,y0,R.z*sqrtf(fmaxf(a,.02f))-.012f),v(x1,y1,R.z*sqrtf(fmaxf(b,.02f))-.004f),r0,r1,k);}
 static void santa(F h,unsigned c,unsigned w,float s){F f=fr(h,v(0,.135f*s,-.02f*s),rot(-10,0,-9));grp(CLOTH,c);ell(f,v(0,.03f*s,0),v(.285f*s,.2f*s,.275f*s),0);cap(f,v(0,.12f*s,0),v(-.09f*s,.28f*s,-.02f*s),.15f*s,.085f*s,.1f*s);cap(f,v(-.09f*s,.28f*s,-.02f*s),v(-.27f*s,.25f*s,0),.08f*s,.04f*s,.06f*s);pln(f,v(0,-1,0),.0f,INT,.01f);
@@ -86,10 +87,11 @@ static void human(void){const C*c=&cs[CH];int wet=OU==RAIN||OU==STORM||OU==TYPHO
   else if(pj){grp(FUR,c->main);ell(ft,v(0,.0f,.04f),v(.085f,.058f,.13f),0);}
   else{grp(hot?CLOTH:GLOSS,hot?(c->f?0xfff2df:0xffffff):c->shoe);ell(ft,v(0,.0f,.035f),v(.078f,.056f,.122f),0);pln(ft,v(0,-1,0),.045f,INT,.012f);grp(PLAIN,hot?c->main:0x2c2624);ell(ft,v(0,-.043f,.035f),v(.08f,.018f,.124f),0);}}
  // 軀幹
- unsigned top=tee?(c->f?0xffd166:0x49b3dd):OU==LIGHT?(c->f?0xf48fa6:0x5c86bb):pj?c->pj:wet?c->rain:cold?c->coat:OU==AUTUMN?c->knit:hot?(CH==ME?0xf7fbff:CH==BOOK?0xffb3c1:CH==CHART?0xc7e9ff:CH==XFER?0xd6c6fb:0xa9dcc0):c->main;
- torsoKind=pj?6:wet?4:cold?3:OU==AUTUMN?2:tee?7:hot?1:(OU==LIGHT&&!c->f)?8:0;shirtC=hx(CH==CHART||CH==BOOK?0xffffff:0xfffaf2);tieC=hx(c->tie);
+ unsigned top=PF?(c->f?0x8fb8ea:0xf0a030):tee?(c->f?0xffd166:0x49b3dd):OU==LIGHT?(c->f?0xf48fa6:0x5c86bb):pj?c->pj:wet?c->rain:cold?c->coat:OU==AUTUMN?c->knit:hot?(CH==ME?0xf7fbff:CH==BOOK?0xffb3c1:CH==CHART?0xc7e9ff:CH==XFER?0xd6c6fb:0xa9dcc0):c->main;
+ torsoKind=PF?9:pj?6:wet?4:cold?3:OU==AUTUMN?2:tee?7:hot?1:(OU==LIGHT&&!c->f)?8:0;shirtC=hx(CH==CHART||CH==BOOK?0xffffff:0xfffaf2);tieC=hx(c->tie);
  grp(wet?GLOSS:OU==AUTUMN?KNIT:TORSO,top);int tg=ng-1;
- if(wet||cold){P*p=cap(B,v(0,.695f,0),v(0,.36f,0),.142f,wet?.225f:.2f,0);p->zs=.86f;pln(B,v(0,-1,0),wet?-.235f:-.27f,INT,.03f);}
+ if(PF){for(int i=0;i<6;i++){float y=.70f-i*.092f,w=.168f+i*.0135f;P*p=ell(B,v(0,y,0),v(w,.078f,w*.88f),i?.05f:0);p->zs=.9f;}}
+ else if(wet||cold){P*p=cap(B,v(0,.695f,0),v(0,.36f,0),.142f,wet?.225f:.2f,0);p->zs=.86f;pln(B,v(0,-1,0),wet?-.235f:-.27f,INT,.03f);}
  else if(hot&&!tee&&c->f){P*p=cap(B,v(0,.69f,0),v(0,.52f,0),.135f,.14f,0);p->zs=.86f;p=cap(B,v(0,.50f,0),v(0,.33f,0),.145f,.225f,.05f);p->zs=.88f;pln(B,v(0,-1,0),-.255f,INT,.02f);}
  else{P*p=cap(B,v(0,.695f,0),v(0,.50f,0),.14f,c->f?.15f:.162f,0);p->zs=.86f;if(CH!=CHART||pj||OU==AUTUMN){p=cap(B,v(0,.5f,0),v(0,.42f,0),.16f,.176f,.04f);p->zs=.86f;}pln(B,v(0,-1,0),-.35f,INT,.025f);}
  if(pj)gs[tg].pat=2;
@@ -102,18 +104,19 @@ static void human(void){const C*c=&cs[CH];int wet=OU==RAIN||OU==STORM||OU==TYPHO
  if(OU==AUTUMN){grp(KNIT,c->knit);tor(B,v(0,.815f,.005f),rot(10,0,0),.08f,.034f,0);}
  if(cold||OU==XMAS){grp(FUR,OU==XMAS?0xd8413f:c->scarf);tor(B,v(0,.835f,.012f),rot(9,0,3),.118f,.056f,0);cap(B,v(.07f,.80f,.13f),v(.095f,.60f,.175f),.045f,.05f,.03f);if(OU!=XMAS)gs[ng-1].pat=3;}
  // 手臂
- V hl,hr;int prop=0&&PO!=CUP&&!rest&&!wet&&!pj&&OU!=HOT;int drink=OU==HOT&&PO!=CUP&&!rest&&!umb;int mug=PO==CUP;
+ V hl,hr;int prop=0&&PO!=CUP&&!rest&&!wet&&!pj&&OU!=HOT;int drink=OU==HOT&&PO!=CUP&&!rest&&!umb;int mug=PO==CUP||(PF&&!umb);
  hl=v(-.245f,.425f,.03f);hr=v(.245f,.425f,.03f);
  if(walk){hl=v(-.225f,.45f,-.17f*sw);hr=v(.225f,.45f,.17f*sw);}
  if(prop||drink||mug)hr=v(.135f,.535f,.30f);if(drink||mug)hr=v(.12f,.60f,.245f);if(mug)hr=v(.10f,.62f,.22f);
  if(happy)hl=v(-.40f,.98f,.09f);if(happy&&!prop&&!drink)hr=v(.40f,.98f,.09f);
  if((OU==STORM||OU==TYPHOON)&&PO==STAND){hl=v(-.17f,.70f,.21f);hr=v(.17f,.70f,.21f);}
- if((PO==STAND||umb)&&!wet&&!pj&&OU!=HOT){hr=v(.265f,.50f,.10f);hl=v(-.24f,.43f,.05f);}
- if(OU==SNOW&&PO==STAND){hl=v(-.06f,.60f,.22f);hr=v(.06f,.60f,.22f);}
+ if((PO==STAND||umb)&&!mug&&!wet&&!pj&&OU!=HOT){hr=v(.265f,.50f,.10f);hl=v(-.24f,.43f,.05f);}
+ if(OU==SNOW&&PO==STAND&&!PF){hl=v(-.06f,.60f,.22f);hr=v(.06f,.60f,.22f);}
  if(umb)hr=v(.255f,.64f,.20f);
  for(int s=0;s<2;s++){V h=s?hr:hl;float sx=s?1:-1;V sh=v(sx*.148f,.725f,0);V mid=ml(ad(sh,h),.5f);float dl=ln(sb(h,sh)),bend=sqrtf(fmaxf(.0f,.165f*.165f-dl*dl*.25f));V el=ad(mid,v(sx*bend*.8f,-bend*.55f,-bend*.4f));if(h.y>.9f)el=ad(mid,v(sx*.03f,-.02f,0));
   float r=cold?.074f:wet?.078f:.062f;V wr=ad(h,ml(nr(sb(el,h)),.045f));
   if(hot){grp(SKIN,c->skin);cap(B,sh,el,.05f,.046f,0);cap(B,el,wr,.046f,.042f,.01f);grp(TORSO,top);cap(B,sh,mx(sh,el,.72f),.066f,.076f,0);}
+  else if(PF){grp(CLOTH,top);for(int i=0;i<3;i++){V q=mx(sh,el,i/2.5f);ell(B,q,v(.088f,.074f,.088f),.02f);}for(int i=0;i<3;i++){V q=mx(el,wr,i/2.3f);ell(B,q,v(.083f,.07f,.083f),.02f);}}
   else{grp(wet?GLOSS:OU==AUTUMN?KNIT:CLOTH,top);if(pj)gs[ng-1].pat=2;cap(B,sh,el,r,r*.97f,0);cap(B,el,wr,r*.97f,r*(wet?1.08f:.92f),.02f);if(torsoKind==0){grp(CLOTH,0xffffff);cap(B,wr,mx(wr,h,.35f),.053f,.053f,0);}}
   if(OU==SNOW){grp(KNIT,c->scarf);ell(B,h,v(.066f,.066f,.066f),0);ell(B,ad(h,v(-sx*.045f,.025f,.02f)),v(.028f,.034f,.028f),.02f);}
   else{grp(SKIN,c->skin);ell(B,h,v(.053f,.055f,.053f),0);ell(B,ad(h,v(-sx*.036f,.022f,.022f)),v(.02f,.028f,.02f),.02f);}}
@@ -158,6 +161,7 @@ static void human(void){const C*c=&cs[CH];int wet=OU==RAIN||OU==STORM||OU==TYPHO
  if(0){F f=CH==CHART?fr(HF,v(.215f,.165f,.155f),rot(-18,48,20)):fr(B,v(-.08f,.665f,.132f),rot(0,-18,20));float s=CH==CHART?1.3f:.9f;grp(PLAIN,0xd9552e);for(int i=0;i<5;i++){float a=i*.62f+.33f;cap(f,v(0,-.01f*s,0),v(cosf(a)*.055f*s,sinf(a)*.055f*s,0),.016f*s,.007f*s,.006f);}cap(f,v(0,0,0),v(0,-.04f*s,0),.006f,.004f,0);}
  if(OU==SNOW){if(CH==CHART||CH==XFER){grp(METAL,0xffffff);tor(HF,v(0,.0f,-.01f),rot(90,0,0),CH==XFER?.352f:.318f,.017f,0);pln(HF,v(0,-1,0),.0f,INT,0);grp(FUR,c->scarf);for(int s=-1;s<=1;s+=2)ell(HF,v(s*(CH==XFER?.335f:.31f),-.025f,-.005f),v(.055f,.088f,.088f),0);}
   else{F f=fr(HF,v(0,.10f,-.02f),rot(-10,0,-3));grp(KNIT,c->scarf==0xfff0dc?0xf48fa6:c->scarf);ell(f,v(0,.02f,0),v(.312f,.262f,.294f),0);pln(f,v(0,-1,0),.0f,INT,.01f);grp(KNIT,0xfff4e2);tor(f,v(0,.015f,0),rot(0,0,0),.284f,.04f,0);grp(FUR,0xfffaf0);ell(f,v(0,.30f,-.01f),v(.075f,.072f,.075f),0);}}
+ if(PF){unsigned hc=c->f?0xf48fa6:0xd8433a;for(int s=-1;s<=1;s+=2){grp(KNIT,hc);cap(HF,v(s*.285f,.08f,.01f),v(s*.262f,-.15f,.05f),.07f,.052f,0);grp(FUR,0xfffaf0);ell(HF,v(s*.262f,-.235f,.06f),v(.045f,.045f,.045f),0);}grp(FUR,0xfff4e4);tor(B,v(0,.80f,-.01f),rot(6,0,0),.165f,.062f,0);}
  if(hood){grp(GLOSS,c->rain);ell(HF,v(0,.03f,-.045f),v(.345f,.338f,.315f),0);cap(HF,v(0,.30f,-.08f),v(0,.36f,-.16f),.09f,.035f,.1f);cap(HF,v(0,-.2f,-.05f),v(0,-.28f,-.02f),.19f,.16f,.06f);P*p=ell(HF,v(0,-.035f,.28f),v(.262f,.268f,.26f),.03f);p->op=SUB;}
  if(OU==TYPHOON){F f=fr(HF,v(0,.115f,-.015f),rot(-7,0,-3));grp(GLOSS,CH==ME?0xffffff:0xffc62e);ell(f,v(0,.0f,0),v(.33f,.255f,.315f),0);cap(f,v(0,.24f,.12f),v(0,.245f,-.12f),.028f,.028f,.03f);pln(f,v(0,-1,0),.0f,INT,.01f);grp(GLOSS,CH==ME?0xffffff:0xffc62e);ell(f,v(0,.004f,.05f),v(.345f,.022f,.36f),0);grp(CLOTH,0x4b5563);for(int s=-1;s<=1;s+=2)cap(HF,v(s*.265f,.09f,.05f),v(s*.10f,-.245f,.105f),.012f,.012f,0);cap(HF,v(-.1f,-.245f,.105f),v(.1f,-.245f,.105f),.013f,.013f,0);}
  if(OU==SLEEP)santa(HF,c->main,0xffffff,1.06f);
@@ -246,6 +250,7 @@ static V paint(int gi,int pi,V w,float*gl,float*spec){G*g=&gs[gi];V col=g->col;*
    if(torsoKind==0&&CH==BOOK){float d=fabsf(x)-.034f-(y-.36f)*.05f;if(d<0)col=hx(0xfffaf2);if(fabsf(d)<.005f)col=ml(g->col,.72f);for(int i=0;i<3;i++)PT(hypotf(x-.062f,y-.44f-i*.075f)-.010f,0xffffff,1);}
    if(torsoKind==0&&CH==CHART||torsoKind==1&&!cs[CH].f){if(fabsf(x)<.003f&&y>.36f)col=ml(g->col,.75f);for(int i=0;i<4;i++)PT(hypotf(x,y-.46f-i*.075f)-.009f,torsoKind?0xe8b45c:0xffffff,1);}
    if(torsoKind==1&&cs[CH].f){PT(fabsf(y-.505f)-.016f,0xffffff,1);float a=x*22,b=y*22;float q=hypotf(a-roundf(a),b-roundf(b));if(q<.2f&&fabsf(y-.505f)>.022f)col=mx(col,v(1,1,1),.8f);}
+   if(torsoKind==9){if(fabsf(x)<.009f)col=ml(g->col,.55f);if(fabsf(x)<.004f)col=hx(0xf2f2f2);}
    if(torsoKind==7){if(fabsf(y-.615f)<.036f)col=hx(0xffffff);if(fabsf(y-.615f)<.011f)col=hx(cs[CH].f?0xff8a5c:0x2c6fb0);}
    if(torsoKind==8){float d=fabsf(x)-.05f-(y-.36f)*.06f;if(d<0){col=hx(0xfffaf2);float a=y*17;if(a-floorf(a)<.28f)col=hx(0x7fa9d6);}if(fabsf(d)<.006f)col=ml(g->col,.6f);PT(fmaxf(fabsf(fabsf(x)-.118f)-.034f,fabsf(y-.47f)-.0045f),0x27456e,.6f);}
    if(torsoKind==3){if(fabsf(x)<.004f)col=ml(g->col,.6f);for(int i=0;i<3;i++)PT(hypotf(fabsf(x)-.045f,y-.40f-i*.105f)-.014f,0xf3dcae,1);PT(fmaxf(fabsf(fabsf(x)-.135f)-.035f,fabsf(y-.41f)-.0045f),0x1c2334,.5f);}
@@ -267,7 +272,7 @@ static V paint(int gi,int pi,V w,float*gl,float*spec){G*g=&gs[gi];V col=g->col;*
  return col;}
 static float shadow(V p,V d){float r=1,t=.02f;for(int i=0;i<22&&t<.9f;i++){float h=mapx(ad(p,ml(d,t)));if(h<.0008f)return 0;r=fminf(r,7*h/t);t+=cl(h,.014f,.09f);}return cl(r,0,1);}
 static float tone(float x){x*=1.0f;x=x<.75f?x:.75f+.25f*(1-expf(-(x-.75f)/.25f*.8f));return powf(cl(x,0,1),1/2.2f);}
-int main(int n,char**a){CH=atoi(a[1]);OU=atoi(a[2]);PO=atoi(a[3]);float S=atof(a[4]);
+int main(int n,char**a){CH=atoi(a[1]);OU=atoi(a[2]);PO=atoi(a[3]);if(OU==13&&CH!=20){OU=SNOW;PF=1;}float S=atof(a[4]);
  int IC=CH==20;float cw=IC?1.6f:2.04f,ch=IC?1.6f:2.14f;int WD=lrintf(cw*S),HT=lrintf(ch*S);if(IC){CH=ME;icon(OU);OU=0;}else human();bounds();
  V fwd=nr(v(0,-.13f,-1)),up=nr(cr(cr(fwd,v(0,1,0)),fwd)),rt=v(1,0,0);V L1=nr(v(-.5f,.85f,.75f)),L2=nr(v(.8f,.25f,.35f));
  unsigned char*o=malloc(WD*HT*4);int A=3;

@@ -3244,7 +3244,8 @@ const WEAR_LEVELS = [
   { min: 20, id: 'mild', wear: '薄外套＋長褲', tip: '熱了脫掉就好' },
   { min: 16, id: 'cool', wear: '毛衣＋長褲', tip: '出門再帶一件外套' },
   { min: 12, id: 'cold', wear: '大衣＋圍巾', tip: '裡面穿件長袖' },
-  { min: -99, id: 'freezing', wear: '厚外套＋毛帽＋手套', tip: '很冷，注意保暖' }
+  { min: 6, id: 'freezing', wear: '厚外套＋毛帽＋手套', tip: '很冷，注意保暖' },
+  { min: -99, id: 'arctic', wear: '長羽絨衣＋毛帽', tip: '非常冷，多穿幾層' }
 ];
 function renderApparentTempPerson(cur) {
   const box = document.getElementById('apparent-temp-person-icon');
