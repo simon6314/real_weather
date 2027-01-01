@@ -21,7 +21,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   
   <!-- Custom Stylesheet (Responsive & Cyberpunk Glass Aesthetics) -->
-  <link rel="stylesheet" href="style.css?v=20270101a">
+  <link rel="stylesheet" href="style.css?v=20270101c">
 </head>
 <body>
 
@@ -227,10 +227,11 @@
                 </div>
 
                 <div class="stat-card third">
-                  <div class="stat-icon"><img class="wx-ico" src="img/wx/humidity.webp?v=1" width="52" height="52" alt=""></div>
+                  <div class="stat-icon"><img class="wx-ico" id="ico-humidity" src="img/wx/humidity-2.webp?v=1" width="52" height="52" alt=""></div>
                   <div class="stat-info">
                     <span class="stat-label">相對濕度</span>
                     <span class="stat-value" id="current-humidity">--%</span>
+                    <span class="stat-note" id="note-humidity"></span>
                   </div>
                 </div>
 
@@ -251,18 +252,20 @@
                 </div>
 
                 <div class="stat-card half">
-                  <div class="stat-icon"><img class="wx-ico" src="img/wx/clock.webp?v=1" width="52" height="52" alt=""></div>
+                  <div class="stat-icon"><img class="wx-ico" id="ico-recent" src="img/wx/clock-0.webp?v=1" width="52" height="52" alt=""></div>
                   <div class="stat-info">
                     <span class="stat-label">10分/1h雨量</span>
                     <span class="stat-value" id="current-rain-recent">-- / -- mm</span>
+                    <span class="stat-note" id="note-recent"></span>
                   </div>
                 </div>
 
                 <div class="stat-card half">
-                  <div class="stat-icon"><img class="wx-ico" src="img/wx/gauge.webp?v=1" width="52" height="52" alt=""></div>
+                  <div class="stat-icon"><img class="wx-ico" id="ico-daily" src="img/wx/gauge-0.webp?v=1" width="52" height="52" alt=""></div>
                   <div class="stat-info">
                     <span class="stat-label">本日雨量</span>
                     <span class="stat-value" id="current-rain-daily">-- mm</span>
+                    <span class="stat-note" id="note-daily"></span>
                   </div>
                 </div>
               </div>
@@ -760,7 +763,7 @@
   </svg>
 
   <!-- Application Main Logic JS -->
-  <script src="app.js?v=20270101b"></script>
+  <script src="app.js?v=20270101c"></script>
   <script src="back.js?v=20261224a"></script>
   <script>
 BackNav.init([

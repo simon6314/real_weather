@@ -3176,6 +3176,7 @@ function renderMainLocationWeather() {
     document.getElementById('current-rain-daily').textContent = '-- mm';
     
     renderApparentTempPerson(null);
+    renderWaterStats(null);
     spinPinwheel(0);
     
     const iconContainer = document.getElementById('hero-weather-icon');
@@ -3221,11 +3222,13 @@ function renderMainLocationWeather() {
   const r10m = cur.rain10Min !== undefined ? Number(cur.rain10Min).toFixed(1) : '0.0';
   const r1h = cur.rain1Hr !== undefined ? Number(cur.rain1Hr).toFixed(1) : '0.0';
   const rDaily = cur.rainDaily !== undefined ? Number(cur.rainDaily).toFixed(1) : '0.0';
-  document.getElementById('current-rain-recent').innerHTML = `${r10m} / ${r1h} <small>mm</small>`;
+  const shortMm = v => Number(v) >= 10 ? Math.round(v) : v;   // 兩位數以上不顯示小數，手機才放得下
+  document.getElementById('current-rain-recent').innerHTML = `${shortMm(r10m)} / ${shortMm(r1h)} <small>mm</small>`;
   document.getElementById('current-rain-daily').innerHTML = `${rDaily} <small>mm</small>`;
   
   // Render the dressed-person icon based on apparent temperature
   renderApparentTempPerson(cur);
+  renderWaterStats(cur);
   spinPinwheel(cur.windGrade);
   
   // Inject Hero weather SVG icon
@@ -3264,6 +3267,42 @@ function renderApparentTempPerson(cur) {
   }
   wearEl.textContent = lv.wear;
   tipEl.textContent = rain ? (wet ? '外面有雨，記得撐傘' : '可能會下雨，帶把傘') : gap >= 9 && t < 28 ? `早晚溫差 ${Math.round(gap)}°，多帶一件` : lv.tip;
+}
+
+// 濕度、雨量的圖示與說明：數字越大，水位越高、水滴越多
+// 80／200 mm 參考氣象署「大雨」「豪雨」的 24 小時標準（這裡是當日累積，只供參考）
+function setStat(key, img, note) {
+  const ico = document.getElementById(`ico-${key}`), el = document.getElementById(`note-${key}`);
+  const url = `img/wx/${img}.webp?v=1`;
+  if (ico && ico.getAttribute('src') !== url) ico.src = url;
+  if (el) el.textContent = note;
+}
+function renderWaterStats(cur) {
+  const num = v => v === undefined || v === null || v === '' ? NaN : Number(v);
+  const h = num(cur && cur.humidity), r10 = num(cur && cur.rain10Min), r1 = num(cur && cur.rain1Hr), day = num(cur && cur.rainDaily);
+
+  if (!Number.isFinite(h)) setStat('humidity', 'humidity-2', '');
+  else if (h < 40) setStat('humidity', 'humidity-1', '乾燥');
+  else if (h < 70) setStat('humidity', 'humidity-2', '舒適');
+  else if (h < 85) setStat('humidity', 'humidity-3', '有點潮濕');
+  else setStat('humidity', 'humidity-4', '很潮濕');
+
+  // 現在的雨勢：10 分鐘雨量換算成一小時，和過去一小時比，取大的
+  const rate = Math.max(r10 * 6, r1);
+  if (!Number.isFinite(rate)) setStat('recent', 'clock-0', '');
+  else if (rate <= 0) setStat('recent', 'clock-0', '沒下雨');
+  else if (r10 <= 0) setStat('recent', 'clock-1', '剛停或變小');
+  else if (rate < 5) setStat('recent', 'clock-1', '小雨');
+  else if (rate < 20) setStat('recent', 'clock-2', '雨不小');
+  else setStat('recent', 'clock-3', rate < 40 ? '雨很大' : '大雨，小心');
+
+  if (!Number.isFinite(day)) setStat('daily', 'gauge-0', '');
+  else if (day <= 0) setStat('daily', 'gauge-0', '沒下雨');
+  else if (day < 10) setStat('daily', 'gauge-1', '小雨');
+  else if (day < 40) setStat('daily', 'gauge-2', '雨不小');
+  else if (day < 80) setStat('daily', 'gauge-3', '雨很多');
+  else if (day < 200) setStat('daily', 'gauge-4', '大雨');
+  else setStat('daily', 'gauge-5', '豪雨，小心');
 }
 
 // 風車依風力級數轉動：0 級不動，風越大越快

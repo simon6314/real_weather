@@ -4228,6 +4228,9 @@ body {
 .stat-value { white-space: nowrap; }
 .stat-value small { font-size: 13px; font-weight: 600; }
 
+.stat-note { margin-top: 2px; font-size: 14px; color: var(--text-secondary); }
+.stat-note:empty { display: none; }
+
 .feels-card { gap: 22px; }
 .feels-people { display: flex; align-items: flex-end; flex: none; height: 148px; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .4)); }
 .feels-people img { height: 100%; width: auto; }
