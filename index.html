@@ -240,14 +240,16 @@
                   <div class="stat-info">
                     <span class="stat-label">風力級數</span>
                     <span class="stat-value" id="current-wind-grade">-- 級</span>
+                    <span class="stat-note" id="note-wind"></span>
                   </div>
                 </div>
 
                 <div class="stat-card third">
-                  <div class="stat-icon"><img class="wx-ico" src="img/wx/umbrella.webp?v=1" width="52" height="52" alt=""></div>
+                  <div class="stat-icon"><img class="wx-ico" id="ico-pop" src="img/wx/umbrella.webp?v=1" width="52" height="52" alt=""></div>
                   <div class="stat-info">
                     <span class="stat-label">降雨機率</span>
                     <span class="stat-value" id="current-rain-prob">--%</span>
+                    <span class="stat-note" id="note-pop"></span>
                   </div>
                 </div>
 
@@ -763,7 +765,7 @@
   </svg>
 
   <!-- Application Main Logic JS -->
-  <script src="app.js?v=20270101c"></script>
+  <script src="app.js?v=20270101d"></script>
   <script src="back.js?v=20261224a"></script>
   <script>
 BackNav.init([

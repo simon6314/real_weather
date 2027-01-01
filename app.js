@@ -2246,7 +2246,7 @@ function calcApparentTemp(tempC, relativeHumidity, windSpeedMs) {
 
 // Convert windGrade (Beaufort scale) to approximate m/s
 function windGradeToMs(grade) {
-  const table = [0.3, 1.5, 3.3, 5.5, 8.0, 11.0];
+  const table = [0.2, 0.9, 2.5, 4.4, 6.7, 9.3, 12.3, 15.5, 19, 22.6, 26.5, 30.5, 34];   // 各級的中間值
   return table[Math.min(grade, table.length - 1)] || 1.5;
 }
 
@@ -2300,12 +2300,7 @@ function applyObservationToCurrent(current, countyName, townName = '') {
     const wsVal = getObsElementValue(obs, 'WindSpeed'); // m/s from observation
     const ws = parseFloat(wsVal);
     if (!isNaN(ws) && ws >= 0 && wsVal !== -99 && wsVal !== '-99') {
-      if (ws <= 1) current.windGrade = 0;
-      else if (ws <= 3) current.windGrade = 1;
-      else if (ws <= 5) current.windGrade = 2;
-      else if (ws <= 8) current.windGrade = 3;
-      else if (ws <= 11) current.windGrade = 4;
-      else current.windGrade = 5;
+      current.windGrade = getBeaufortScale(ws);
       obsWs = ws;
     }
     
@@ -2469,14 +2464,8 @@ function integrateCwaDatasets(data36h, data72h, data7d) {
         let wind = 2;
         if (wsEl && wsEl.time && wsEl.time[i] && wsEl.time[i].elementValue && wsEl.time[i].elementValue[0]) {
           const wsVal = wsEl.time[i].elementValue[0].value;
-          const wsInt = parseInt(wsVal) || 0;
-          // Rough convert m/s wind speed to Beaufort scale grade
-          if (wsInt <= 1) wind = 0;
-          else if (wsInt <= 3) wind = 1;
-          else if (wsInt <= 5) wind = 2;
-          else if (wsInt <= 8) wind = 3;
-          else if (wsInt <= 11) wind = 4;
-          else wind = 5;
+          const wsNum = String(wsVal).match(/\d+(\.\d+)?/);
+          if (wsNum) wind = getBeaufortScale(Number(wsNum[0]));
         }
         
         let wx = '多雲';
@@ -3286,6 +3275,18 @@ function renderWaterStats(cur) {
   else if (h < 70) setStat('humidity', 'humidity-2', '舒適');
   else if (h < 85) setStat('humidity', 'humidity-3', '有點潮濕');
   else setStat('humidity', 'humidity-4', '很潮濕');
+
+  const w = num(cur && cur.windGrade);
+  const windNote = !Number.isFinite(w) ? '' : w < 1 ? '沒什麼風' : w < 3 ? '輕風' : w < 4 ? '微風' : w < 6 ? '風有點大' : w < 8 ? '強風，小心' : '風大少外出';
+  document.getElementById('note-wind').textContent = windNote;
+
+  // 正在下雨時，不管預報機率多少都提醒帶傘
+  const pop = num(cur && cur.rainProb);
+  const wet = r10 > 0 || r1 > 0 || ['rainy', 'thunderstorm'].includes(cur && cur.icon);
+  if (!Number.isFinite(pop)) setStat('pop', 'umbrella', '');
+  else if (wet || pop >= 50) setStat('pop', 'umbrella', '記得帶傘');
+  else if (pop >= 30) setStat('pop', 'umbrella-closed', '帶傘較安心');
+  else setStat('pop', 'umbrella-closed', '不用帶傘');
 
   // 現在的雨勢：10 分鐘雨量換算成一小時，和過去一小時比，取大的
   const rate = Math.max(r10 * 6, r1);
@@ -5241,12 +5242,8 @@ function parseTownshipCwaResponse(countyName, data3, data7) {
           const wsValArr = wsItem ? (wsItem.ElementValue || wsItem.elementValue) : null;
           if (wsValArr) {
             const wsVal = getValueFromCwaArray(wsValArr);
-            const wsInt = parseInt(wsVal) || 0;
-            if (wsInt <= 1) wind = 0;
-            else if (wsInt <= 3) wind = 1;
-            else if (wsInt <= 5) wind = 2;
-            else if (wsInt <= 8) wind = 3;
-            else wind = 4;
+            const wsNum = String(wsVal).match(/\d+(\.\d+)?/);   // 預報可能寫成「>= 11」
+            if (wsNum) wind = getBeaufortScale(Number(wsNum[0]));
           }
         }
       }
