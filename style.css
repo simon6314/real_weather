@@ -2446,148 +2446,6 @@ body {
   border-top: 1px solid rgba(255, 255, 255, 0.02);
 }
 
-/* --------------------------------------------------------------------------
-   11. SVG Weather Icon Animations
-   -------------------------------------------------------------------------- */
-/* Custom property control for dynamic animation play-states in SVG <use> elements */
-.anim-sun-rays,
-.anim-cloud-drift-front,
-.anim-cloud-drift-back,
-.anim-rain .rain-1,
-.anim-rain .rain-2,
-.anim-rain .rain-3,
-.anim-lightning,
-.anim-wind .wind-line-1,
-.anim-wind .wind-line-2,
-.anim-stars .star-1,
-.anim-stars .star-2,
-.anim-stars .star-3,
-.anim-snow .snow-1,
-.anim-snow .snow-2,
-.anim-snow .snow-3 {
-  animation-play-state: var(--weather-anim-state, running) !important;
-}
-
-/* Sunny Animation */
-.anim-sun-rays {
-  transform-origin: 32px 32px;
-  animation: rotate-sun 12s linear infinite;
-}
-
-@keyframes rotate-sun {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-/* Cloudy Animations */
-.anim-cloud-drift-front {
-  transform-origin: 22px 30px;
-  animation: cloud-drift-f 2.5s ease-in-out infinite alternate; /* Speed up cycle slightly */
-}
-
-.anim-cloud-drift-back {
-  transform-origin: 32px 28px;
-  animation: cloud-drift-b 3.5s ease-in-out infinite alternate; /* Speed up cycle slightly */
-}
-
-@keyframes cloud-drift-f {
-  0% { transform: translate(0, 0) scale(1) rotate(0deg); }
-  100% { transform: translate(9px, 3px) scale(1.08) rotate(1.5deg); } /* Large displacement, breathing scaling, and rotating */
-}
-
-@keyframes cloud-drift-b {
-  0% { transform: translate(0, 0) scale(1) rotate(0deg); }
-  100% { transform: translate(-9px, -3px) scale(0.92) rotate(-1.5deg); } /* Counter drift, shrinking, and reverse rotating */
-}
-
-/* Rainy Animations */
-.anim-rain .rain-1 {
-  animation: rainfall-d 0.8s linear infinite;
-}
-.anim-rain .rain-2 {
-  animation: rainfall-d 0.8s linear infinite 0.25s;
-}
-.anim-rain .rain-3 {
-  animation: rainfall-d 0.8s linear infinite 0.5s;
-}
-
-@keyframes rainfall-d {
-  0% { stroke-dasharray: 4, 10; stroke-dashoffset: 0; opacity: 0; }
-  30% { opacity: 0.9; }
-  100% { stroke-dasharray: 4, 10; stroke-dashoffset: -12; opacity: 0; }
-}
-
-/* Thunderstorm Animations */
-.anim-lightning {
-  animation: var(--lightning-anim, lightning-strike 3s ease-out infinite);
-  opacity: var(--lightning-opacity, 1);
-}
-
-@keyframes lightning-strike {
-  0%, 85%, 90%, 95%, 100% { opacity: 0.2; }
-  88%, 93%, 98% { opacity: 1; }
-}
-
-/* Snowy Animations */
-.anim-snow .snow-1 {
-  animation: var(--snow-anim-1, snowfall-s 1.8s linear infinite);
-  transform-origin: 20px 45px;
-  opacity: var(--snow-opacity-1, 1);
-}
-.anim-snow .snow-2 {
-  animation: var(--snow-anim-2, snowfall-s 1.8s linear infinite 0.6s);
-  transform-origin: 28px 45px;
-  opacity: var(--snow-opacity-2, 1);
-}
-.anim-snow .snow-3 {
-  animation: var(--snow-anim-3, snowfall-s 1.8s linear infinite 1.2s);
-  transform-origin: 36px 45px;
-  opacity: var(--snow-opacity-3, 1);
-}
-
-@keyframes snowfall-s {
-  0% { transform: translateY(-5px) rotate(0deg); opacity: 0; }
-  25% { opacity: 0.9; }
-  100% { transform: translateY(8px) rotate(180deg); opacity: 0; }
-}
-
-/* Windy Animations */
-.anim-wind .wind-line-1 {
-  stroke-dasharray: 30, 40;
-  stroke-dashoffset: 0;
-  animation: wind-blow 1.6s linear infinite;
-}
-
-.anim-wind .wind-line-2 {
-  stroke-dasharray: 20, 30;
-  stroke-dashoffset: 0;
-  animation: wind-blow 1.6s linear infinite 0.8s;
-}
-
-@keyframes wind-blow {
-  0% { stroke-dashoffset: 40; opacity: 0; }
-  20% { opacity: 0.75; }
-  80% { opacity: 0.75; }
-  100% { stroke-dashoffset: -40; opacity: 0; }
-}
-
-/* Stars Twinkling */
-.anim-stars .star-1 {
-  animation: twinkle-star 1.8s ease-in-out infinite alternate;
-}
-.anim-stars .star-2 {
-  animation: twinkle-star 2.2s ease-in-out infinite alternate 0.5s;
-}
-.anim-stars .star-3 {
-  animation: twinkle-star 2.6s ease-in-out infinite alternate 1s;
-}
-
-@keyframes twinkle-star {
-  0% { opacity: 0.2; transform: scale(0.8) translate(0,0); }
-  50% { opacity: 1; transform: scale(1.1) translate(0,0); }
-  100% { opacity: 0.2; transform: scale(0.8) translate(0,0); }
-}
-
 /* ==========================================================================
    12. Extreme Responsive Mobile Optimization (Android & iOS Phone Focus)
    ========================================================================== */
@@ -2724,9 +2582,9 @@ body {
     margin-top: 6px;
   }
   
-  #hero-weather-icon svg {
-    width: 112px;
-    height: 112px;
+  #hero-weather-icon .wx-ico {
+    width: 136px;
+    height: 136px;
   }
   
   /* 2-Column Stats Grid on Mobile to save vertical space */
@@ -2808,7 +2666,7 @@ body {
     height: 32px;
   }
   
-  .region-card-icon svg {
+  .region-card-icon .wx-ico {
     width: 32px;
     height: 32px;
   }
@@ -4219,7 +4077,7 @@ body {
   gap: 2px;
 }
 
-.wk-part svg {
+.wk-part .wx-ico {
   width: 28px;
   height: 28px;
 }
@@ -4268,7 +4126,7 @@ body {
     padding: 8px 10px;
   }
 
-  .wk-part svg {
+  .wk-part .wx-ico {
     width: 24px;
     height: 24px;
   }
@@ -4352,3 +4210,52 @@ body {
 .county-pop-chip.town.dry strong { opacity: 0.55; }
 .county-town-panel { margin-top: 14px; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, 0.18); }
 .county-town-close { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: inherit; cursor: pointer; }
+
+/* --------------------------------------------------------------------------
+   立體圖示與體感穿搭
+   -------------------------------------------------------------------------- */
+.wx-ico { display: block; object-fit: contain; }
+#hero-weather-icon .wx-ico { animation: wx-float 5s ease-in-out infinite; }
+@keyframes wx-float { 50% { transform: translateY(-7px); } }
+
+.stats-grid { grid-template-columns: repeat(6, 1fr); }
+.stat-card.feels-card { grid-column: 1 / -1; }
+.stat-card.third { grid-column: span 2; }
+.stat-card.half { grid-column: span 3; }
+.stat-icon { background: none; padding: 0; flex: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); }
+.stat-icon .wx-ico, .pinwheel { width: 52px; height: 52px; }
+
+.stat-value { white-space: nowrap; }
+.stat-value small { font-size: 13px; font-weight: 600; }
+
+.feels-card { gap: 22px; }
+.feels-people { display: flex; align-items: flex-end; flex: none; height: 148px; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .4)); }
+.feels-people img { height: 100%; width: auto; }
+.feels-people img + img { margin-left: -14px; }
+.feels-card .stat-value { font-size: 34px; line-height: 1.15; }
+.feels-wear { margin-top: 6px; font-size: 18px; font-weight: 700; color: #fff; }
+.feels-tip { margin-top: 2px; font-size: 15px; color: var(--text-secondary); }
+
+.pinwheel { position: relative; display: block; }
+.pinwheel img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pinwheel .blades { animation: wx-spin 3s linear infinite; }
+@keyframes wx-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 480px) {
+  .stats-grid { grid-template-columns: repeat(6, 1fr); }
+  .stat-card.third { flex-direction: column; text-align: center; gap: 6px; padding: 12px 4px; }
+  .stat-card.third .stat-info { align-items: center; }
+  .stat-card.half { padding: 12px 10px; gap: 8px; }
+  .stat-icon { padding: 0; }
+  .stat-icon .wx-ico, .pinwheel { width: 46px; height: 46px; }
+  .stat-card.half .stat-value { font-size: 17px; }
+  .feels-card { gap: 12px; padding: 14px 12px; }
+  .feels-people { height: 124px; }
+  .feels-people img + img { margin-left: -16px; }
+  .feels-card .stat-value { font-size: 30px; }
+  .feels-wear { font-size: 16px; }
+  .feels-tip { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hero-weather-icon .wx-ico, .pinwheel .blades { animation: none; }
+}

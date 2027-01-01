@@ -2329,9 +2329,7 @@ function applyObservationToCurrent(current, countyName, townName = '') {
       let obsIcon = mapObsWeatherToIcon(obsWeather);
       if (obsIcon) {
         const isNight = isNightTime(countyName + townName, new Date());
-        if (isNight && obsIcon === 'sunny') {
-          obsIcon = 'night';
-        }
+        if (isNight) obsIcon = toNightIcon(obsIcon);
         current.icon = obsIcon;
         current.desc = obsWeather; // Actual observed text
         current._fromObservation = true;
@@ -2396,9 +2394,7 @@ function integrateCwaDatasets(data36h, data72h, data7d) {
       const maxT = maxTEl?.time?.[0]?.parameter?.parameterName || '--';
       
       let icon = mapWxToIcon(wx.parameterValue || '2');
-      if (isNightTime(cName, new Date()) && icon === 'sunny') {
-        icon = 'night';
-      }
+      if (isNightTime(cName, new Date())) icon = toNightIcon(icon);
       
       merged[cName].current = {
         temp: Math.round((parseInt(minT) + parseInt(maxT)) / 2) || 26,
@@ -2544,9 +2540,7 @@ function integrateCwaDatasets(data36h, data72h, data7d) {
         
         const twHour = getTaiwanHour(timeVal);
         let icon = mapWxToIcon(wxValue);
-        if (isNightTime(cName, timeVal) && icon === 'sunny') {
-          icon = 'night';
-        }
+        if (isNightTime(cName, timeVal)) icon = toNightIcon(icon);
         hourlyList.push({
           timeVal: timeVal.getTime(),
           time: twHour + ':00',
@@ -2796,41 +2790,14 @@ function getTaiwanDateTimeParts(date) {
   };
 }
 
+// 天氣圖示：img/wx/*.webp（立體算圖，原始碼在 tools/icons3d）
+const WX_ICONS = ['sunny', 'sunny-cloudy', 'cloudy', 'rainy', 'thunderstorm', 'snowy', 'windy', 'night', 'night-cloudy'];
+const wxIconUrl = name => `img/wx/${WX_ICONS.includes(name) ? name : 'cloudy'}.webp?v=1`;
+// 晚上的晴天換成月亮、晴時多雲換成月亮加雲
+const toNightIcon = name => name === 'sunny' ? 'night' : name === 'sunny-cloudy' ? 'night-cloudy' : name;
+
 function getChartIconSvg(iconName, x, y, size = 20) {
-  let innerRef = '#svg-cloudy'; // Fallback
-  let viewClass = 'cloudy';
-  
-  if (iconName === 'sunny') {
-    innerRef = '#svg-sunny';
-    viewClass = 'sunny';
-  } else if (iconName === 'sunny-cloudy') {
-    innerRef = '#svg-cloudy'; // Overlapping clouds
-    viewClass = 'sunny-cloudy';
-  } else if (iconName === 'cloudy') {
-    innerRef = '#svg-cloudy';
-    viewClass = 'cloudy';
-  } else if (iconName === 'rainy') {
-    innerRef = '#svg-rainy';
-    viewClass = 'rainy';
-  } else if (iconName === 'thunderstorm') {
-    innerRef = '#svg-thunderstorm';
-    viewClass = 'thunderstorm';
-  } else if (iconName === 'snowy') {
-    innerRef = '#svg-snowy';
-    viewClass = 'snowy';
-  } else if (iconName === 'windy') {
-    innerRef = '#svg-windy';
-    viewClass = 'windy';
-  } else if (iconName === 'night') {
-    innerRef = '#svg-night';
-    viewClass = 'night';
-  }
-  
-  return `
-    <g class="weather-icon-animated ${viewClass}" transform="translate(${x - size/2}, ${y - size/2}) scale(${size / 64})">
-      <use href="${innerRef}" xlink:href="${innerRef}" />
-    </g>
-  `;
+  return `<image href="${wxIconUrl(iconName)}" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" />`;
 }
 
 function formatHourlyLabel(date) {
@@ -3208,6 +3175,9 @@ function renderMainLocationWeather() {
     document.getElementById('current-rain-recent').textContent = '-- / -- mm';
     document.getElementById('current-rain-daily').textContent = '-- mm';
     
+    renderApparentTempPerson(null);
+    spinPinwheel(0);
+    
     const iconContainer = document.getElementById('hero-weather-icon');
     iconContainer.innerHTML = `
       <svg class="weather-icon-animated error" viewBox="0 0 64 64" width="128" height="128" style="animation: float 3s infinite ease-in-out;">
@@ -3251,136 +3221,56 @@ function renderMainLocationWeather() {
   const r10m = cur.rain10Min !== undefined ? Number(cur.rain10Min).toFixed(1) : '0.0';
   const r1h = cur.rain1Hr !== undefined ? Number(cur.rain1Hr).toFixed(1) : '0.0';
   const rDaily = cur.rainDaily !== undefined ? Number(cur.rainDaily).toFixed(1) : '0.0';
-  document.getElementById('current-rain-recent').textContent = `${r10m} / ${r1h} mm`;
-  document.getElementById('current-rain-daily').textContent = `${rDaily} mm`;
+  document.getElementById('current-rain-recent').innerHTML = `${r10m} / ${r1h} <small>mm</small>`;
+  document.getElementById('current-rain-daily').innerHTML = `${rDaily} <small>mm</small>`;
   
   // Render the dressed-person icon based on apparent temperature
-  renderApparentTempPerson(cur.apparentTemp);
+  renderApparentTempPerson(cur);
+  spinPinwheel(cur.windGrade);
   
   // Inject Hero weather SVG icon
   const iconContainer = document.getElementById('hero-weather-icon');
-  iconContainer.innerHTML = getAnimatedSvgCode(cur.icon, 128, 128);
+  iconContainer.innerHTML = getAnimatedSvgCode(cur.icon, 168, 168);
   
   // Apply dynamic background style
   applyDynamicBackdropTheme(cur.icon);
 }
 
-// Render a dressed SVG "person" in the apparent temp stat card based on feels-like temperature
-function renderApparentTempPerson(apparentTemp) {
-  const container = document.getElementById('apparent-temp-person-icon');
-  if (!container) return;
-  
-  const T = Number(apparentTemp);
-  
-  // ── Shared anatomy (always drawn) ─────────────────────────────────────────
-  // Feet/shoes: two small rounded rects at the bottom, always visible
-  const feetSvg = `
-    <rect x="8.5"  y="25" width="4" height="1.8" rx="0.9" fill="#333"/>
-    <rect x="12.5" y="25" width="4" height="1.8" rx="0.9" fill="#333"/>
-  `;
-
-  // ── Outfit layers (body + legs + arms) ────────────────────────────────────
-  let skinColor, clothColor, bodyHtml;
-
-  if (T >= 34) {
-    skinColor = '#FBBF8C'; clothColor = '#F97316';
-    bodyHtml = `
-      <!-- Tank top -->
-      <path d="M9.5 10 L9 17 L15 17 L14.5 10" fill="${clothColor}"/>
-      <!-- Shorts end at y=22 leaving room for feet -->
-      <path d="M9 17 L8.5 22 L11.2 22 L12 20 L12.8 22 L15.5 22 L15 17 Z" fill="${clothColor}"/>
-      <!-- Bare upper-arms / forearms (skin) -->
-      <line x1="9"  y1="11" x2="7"  y2="15" stroke="${skinColor}" stroke-width="2" stroke-linecap="round"/>
-      <line x1="15" y1="11" x2="17" y2="15" stroke="${skinColor}" stroke-width="2" stroke-linecap="round"/>
-      <!-- Bare legs (skin colour from shorts to feet) -->
-      <line x1="10" y1="22" x2="10.5" y2="25" stroke="${skinColor}" stroke-width="2.2" stroke-linecap="round"/>
-      <line x1="14" y1="22" x2="13.5" y2="25" stroke="${skinColor}" stroke-width="2.2" stroke-linecap="round"/>
-    `;
-  } else if (T >= 28) {
-    skinColor = '#FBBF8C'; clothColor = '#3B82F6';
-    bodyHtml = `
-      <!-- T-shirt -->
-      <path d="M9 10 L8 12.5 L9.5 13 L9.5 17 L14.5 17 L14.5 13 L16 12.5 L15 10 Z" fill="${clothColor}"/>
-      <!-- Shorts -->
-      <path d="M9.5 17 L9 22 L11.5 22 L12 20 L12.5 22 L15 22 L14.5 17 Z" fill="${clothColor}"/>
-      <!-- Short sleeves (cloth) + bare forearms (skin) -->
-      <line x1="8"  y1="12" x2="7"  y2="14.5" stroke="${clothColor}" stroke-width="2.5" stroke-linecap="round"/>
-      <line x1="16" y1="12" x2="17" y2="14.5" stroke="${clothColor}" stroke-width="2.5" stroke-linecap="round"/>
-      <line x1="7"  y1="14.5" x2="6.5" y2="17" stroke="${skinColor}" stroke-width="1.8" stroke-linecap="round"/>
-      <line x1="17" y1="14.5" x2="17.5" y2="17" stroke="${skinColor}" stroke-width="1.8" stroke-linecap="round"/>
-      <!-- Bare legs -->
-      <line x1="10" y1="22" x2="10.5" y2="25" stroke="${skinColor}" stroke-width="2.2" stroke-linecap="round"/>
-      <line x1="14" y1="22" x2="13.5" y2="25" stroke="${skinColor}" stroke-width="2.2" stroke-linecap="round"/>
-    `;
-  } else if (T >= 22) {
-    skinColor = '#FBBF8C'; clothColor = '#10B981';
-    bodyHtml = `
-      <!-- T-shirt -->
-      <path d="M9 10 L8 12.5 L9.5 13 L9.5 17 L14.5 17 L14.5 13 L16 12.5 L15 10 Z" fill="${clothColor}"/>
-      <!-- Long pants (dark) -->
-      <path d="M9.5 17 L9 25 L11.5 25 L12 21 L12.5 25 L15 25 L14.5 17 Z" fill="#374151"/>
-      <!-- Short sleeves + bare forearms -->
-      <line x1="8"  y1="12" x2="7"  y2="14.5" stroke="${clothColor}" stroke-width="2.5" stroke-linecap="round"/>
-      <line x1="16" y1="12" x2="17" y2="14.5" stroke="${clothColor}" stroke-width="2.5" stroke-linecap="round"/>
-      <line x1="7"  y1="14.5" x2="6.5" y2="17" stroke="${skinColor}" stroke-width="1.8" stroke-linecap="round"/>
-      <line x1="17" y1="14.5" x2="17.5" y2="17" stroke="${skinColor}" stroke-width="1.8" stroke-linecap="round"/>
-    `;
-  } else if (T >= 16) {
-    skinColor = '#FBBF8C'; clothColor = '#8B5CF6';
-    bodyHtml = `
-      <!-- Long-sleeve shirt -->
-      <path d="M9 10 L8 12.5 L9.5 13 L9.5 17 L14.5 17 L14.5 13 L16 12.5 L15 10 Z" fill="${clothColor}"/>
-      <!-- Full long sleeves -->
-      <line x1="8"   y1="12"  x2="6"   y2="18" stroke="${clothColor}" stroke-width="2.8" stroke-linecap="round"/>
-      <line x1="16"  y1="12"  x2="18"  y2="18" stroke="${clothColor}" stroke-width="2.8" stroke-linecap="round"/>
-      <!-- Long pants -->
-      <path d="M9.5 17 L9 25 L11.5 25 L12 21 L12.5 25 L15 25 L14.5 17 Z" fill="#374151"/>
-    `;
-  } else if (T >= 8) {
-    skinColor = '#FBBF8C'; clothColor = '#6366F1';
-    bodyHtml = `
-      <!-- Jacket with slight lapels -->
-      <path d="M8.5 10 L7.5 12.5 L9.5 13 L9.5 17 L14.5 17 L14.5 13 L16.5 12.5 L15.5 10 Z" fill="${clothColor}"/>
-      <path d="M10.5 10 L12 12.5 L13.5 10" fill="rgba(255,255,255,0.35)"/>
-      <!-- Thick jacket sleeves -->
-      <line x1="7.5"  y1="12"  x2="5.5"  y2="18.5" stroke="${clothColor}" stroke-width="3.2" stroke-linecap="round"/>
-      <line x1="16.5" y1="12"  x2="18.5" y2="18.5" stroke="${clothColor}" stroke-width="3.2" stroke-linecap="round"/>
-      <!-- Pants -->
-      <path d="M9.5 17 L9 25 L11.5 25 L12 21 L12.5 25 L15 25 L14.5 17 Z" fill="#1F2937"/>
-    `;
-  } else {
-    skinColor = '#FBBF8C'; clothColor = '#DC2626';
-    bodyHtml = `
-      <!-- Heavy coat -->
-      <path d="M8 9.5 L7 12.5 L9.5 13 L9.5 17.5 L14.5 17.5 L14.5 13 L17 12.5 L16 9.5 Z" fill="${clothColor}"/>
-      <!-- Scarf -->
-      <path d="M9.2 8.8 Q12 11 14.8 8.8" stroke="#FCD34D" stroke-width="2.8" stroke-linecap="round" fill="none"/>
-      <!-- Very thick sleeves -->
-      <line x1="7"   y1="12"  x2="4.5"  y2="19" stroke="${clothColor}" stroke-width="4"   stroke-linecap="round"/>
-      <line x1="17"  y1="12"  x2="19.5" y2="19" stroke="${clothColor}" stroke-width="4"   stroke-linecap="round"/>
-      <!-- Thick trousers -->
-      <path d="M9.5 17.5 L8.5 25 L11.5 25 L12 21 L12.5 25 L15.5 25 L14.5 17.5 Z" fill="#1F2937"/>
-    `;
+// 體感溫度的穿搭：依溫度換衣服，會下雨時改成撐傘（圖在 img/wear）
+const WEAR_LEVELS = [
+  { min: 33, id: 'hot', wear: '短袖＋短褲', tip: '很熱，戴帽子、多喝水' },
+  { min: 28, id: 'summer', wear: '短袖＋短褲或裙子', tip: '穿透氣一點最舒服' },
+  { min: 24, id: 'warm', wear: '短袖＋長褲', tip: '冷氣房帶件薄外套' },
+  { min: 20, id: 'mild', wear: '薄外套＋長褲', tip: '熱了脫掉就好' },
+  { min: 16, id: 'cool', wear: '毛衣＋長褲', tip: '出門再帶一件外套' },
+  { min: 12, id: 'cold', wear: '大衣＋圍巾', tip: '裡面穿件長袖' },
+  { min: -99, id: 'freezing', wear: '厚外套＋毛帽＋手套', tip: '很冷，注意保暖' }
+];
+function renderApparentTempPerson(cur) {
+  const box = document.getElementById('apparent-temp-person-icon');
+  const wearEl = document.getElementById('feels-wear'), tipEl = document.getElementById('feels-tip');
+  if (!box) return;
+  const t = cur ? parseFloat(cur.apparentTemp) : NaN;
+  if (!Number.isFinite(t)) { box.innerHTML = ''; wearEl.textContent = ''; tipEl.textContent = ''; return; }
+  const lv = WEAR_LEVELS.find(l => t >= l.min);
+  const wet = Number(cur.rain10Min) > 0 || Number(cur.rain1Hr) > 0 || ['rainy', 'thunderstorm'].includes(cur.icon);
+  const rain = wet || Number(cur.rainProb) >= 50;
+  const gap = Number(cur.tempMax) - Number(cur.tempMin);
+  const key = lv.id + (rain ? '_rain' : '');
+  if (box.dataset.key !== key || !box.firstChild) {
+    box.dataset.key = key;
+    box.innerHTML = ['m', 'f'].map(p => `<img src="img/wear/${p}_${key}.webp?v=1" alt="" decoding="async">`).join('');
   }
-
-  container.innerHTML = `
-    <svg width="24" height="30" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg"
-         style="filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3)); transition: all 0.4s ease;">
-      <!-- Head -->
-      <circle cx="12" cy="5" r="3" fill="${skinColor}"/>
-      <!-- Eyes -->
-      <circle cx="10.8" cy="4.5" r="0.45" fill="#333"/>
-      <circle cx="13.2" cy="4.5" r="0.45" fill="#333"/>
-      <!-- Smile -->
-      <path d="M10.8 6.2 Q12 7.4 13.2 6.2" stroke="#333" stroke-width="0.5" stroke-linecap="round" fill="none"/>
-      <!-- Outfit (body + arms + legs) -->
-      ${bodyHtml}
-      <!-- Feet / shoes (always visible) -->
-      ${feetSvg}
-    </svg>
-  `;
+  wearEl.textContent = lv.wear;
+  tipEl.textContent = rain ? (wet ? '外面有雨，記得撐傘' : '可能會下雨，帶把傘') : gap >= 9 && t < 28 ? `早晚溫差 ${Math.round(gap)}°，多帶一件` : lv.tip;
 }
 
+// 風車依風力級數轉動：0 級不動，風越大越快
+function spinPinwheel(grade) {
+  const el = document.getElementById('wind-blades');
+  const g = parseFloat(grade);   // 可能是「3」或「3-4」
+  if (el) el.style.animationDuration = g > 0 ? `${Math.max(0.7, 9 / g).toFixed(1)}s` : '0s';
+}
 
 // Calculate the astronomically accurate moon phase path (centered at cx, cy, r=40)
 function getMoonPhasePath(date, cx = 1150, cy = 220) {
@@ -3603,6 +3493,7 @@ function triggerRandomLightning() {
 
 // Map active icon to background styles and trigger custom screen particles!
 function applyDynamicBackdropTheme(iconType) {
+  if (iconType === 'night-cloudy') iconType = 'sunny-cloudy';   // 背景照舊，只有圖示分日夜
   const backdrop = document.getElementById('dynamic-backdrop');
   backdrop.className = ''; // Wipe old classes
   
@@ -4212,7 +4103,7 @@ function renderAppleWeeklyRangeBars(weeklyList) {
     row.innerHTML = `
       <div class="wk-day"><span class="wk-name">${escHtml(weekdayText)}</span><span class="wk-date">${escHtml(g.date)}</span></div>
       ${partHtml(g.day)}
-      ${partHtml(g.night)}
+      ${partHtml(g.night && { ...g.night, icon: toNightIcon(g.night.icon) })}
       <span class="wk-min">${ok ? Math.round(minV) + '°' : '—'}</span>
       <div class="weekly-range-bar-track wk-track">
         <div class="weekly-range-bar-filled" style="${barStyle}">${dotHtml}</div>
@@ -5389,9 +5280,7 @@ function parseTownshipCwaResponse(countyName, data3, data7) {
       
       const twHour = getTaiwanHour(timeVal);
       let icon = mapWxToIcon(wxValue);
-      if (isNightTime(fullId, timeVal) && icon === 'sunny') {
-        icon = 'night';
-      }
+      if (isNightTime(fullId, timeVal)) icon = toNightIcon(icon);
       hourlyList.push({
         timeVal: timeVal.getTime(),
         time: twHour + ':00',
@@ -5848,40 +5737,7 @@ function initSettings() {
 // 13. Dynamic SVG Injector Library
 // --------------------------------------------------------------------------
 function getAnimatedSvgCode(iconName, width = 64, height = 64) {
-  let innerRef = '#svg-cloudy'; // Fallback
-  let viewClass = 'cloudy';
-  
-  if (iconName === 'sunny') {
-    innerRef = '#svg-sunny';
-    viewClass = 'sunny';
-  } else if (iconName === 'sunny-cloudy') {
-    innerRef = '#svg-cloudy'; // Overlapping clouds
-    viewClass = 'sunny-cloudy';
-  } else if (iconName === 'cloudy') {
-    innerRef = '#svg-cloudy';
-    viewClass = 'cloudy';
-  } else if (iconName === 'rainy') {
-    innerRef = '#svg-rainy';
-    viewClass = 'rainy';
-  } else if (iconName === 'thunderstorm') {
-    innerRef = '#svg-thunderstorm';
-    viewClass = 'thunderstorm';
-  } else if (iconName === 'snowy') {
-    innerRef = '#svg-snowy';
-    viewClass = 'snowy';
-  } else if (iconName === 'windy') {
-    innerRef = '#svg-windy';
-    viewClass = 'windy';
-  } else if (iconName === 'night') {
-    innerRef = '#svg-night';
-    viewClass = 'night';
-  }
-  
-  return `
-    <svg class="weather-icon-animated ${viewClass}" viewBox="0 0 64 64" width="${width}" height="${height}">
-      <use href="${innerRef}" xlink:href="${innerRef}" />
-    </svg>
-  `;
+  return `<img class="wx-ico" src="${wxIconUrl(iconName)}" width="${width}" height="${height}" alt="" decoding="async">`;
 }
 
 // Global scope bindings for drawer reload retry
